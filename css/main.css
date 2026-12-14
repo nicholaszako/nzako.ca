@@ -25,10 +25,15 @@
   text-align: start;
   color: #8564a3;
   background-color: #161718;
+  /* text-align: center; */
 }
 
 body {
-  max-width: 700px;
+  /* width: 700px; */
+}
+
+h1 {
+  text-align: center;
 }
 
 hr {
@@ -41,6 +46,10 @@ a {
   text-shadow: 0 0 10px #6600ff;
 }
 
+footer {
+  text-align: center;
+}
+
 footer a {
   text-shadow: none;
 }
@@ -49,10 +58,39 @@ i {
   text-decoration: underline;
 }
 
+h3, h4 {
+    margin-top: 1em;
+    margin-bottom: 0.5em;
+}
+
 .code {
   font-family: 'IBM Plex Mono', monospace;
 }
 
 .hidden-queue {
   display: none
+}
+
+.row {
+  position: relative;
+  border-style: solid;
+  border-width: 0 2px 0 2px;
+  min-width: 400px;
+  max-width: 600px;
+  padding: 20px;
+}
+
+#contents {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  margin: 20px;
+  gap: 25px;
+  /* max-width: 400px; */
+}
+
+#nav {
+  text-align: center;
 }
