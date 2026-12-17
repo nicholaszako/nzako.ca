@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>nzako - home</title>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <header>
+    <h1>[ Title Undecided :) ]</h1>
+  </header>
+  <div id="nav">
+    <a href="/">Home</a>    ~ 
+    <a href="/articles">Articles</a> ~ 
+    <a href="/me.html">About Me</a>
+  </div>
+  <div id="contents">
+    <div class="row">
+      <h2>Writerdeck - Bringing Use Back to a Once Formidable ThinkPad</h2>
+      <hr>
+      <div class="img-row">
+        <img src="/media/writerdeck.jpg">
+      </div>
+      <hr>
+      <p>
+        I was given an old ThinkPad T42 many years ago. Throughout these 
+        years, I've occasionally tinkered with it looking for <i>something</i> 
+        I could do with it. There is so much to admire about the hardware. In 
+        an age where most consumer electronics have become so minimal and 
+        monolithic in design, the ThinkPad feels to me all the more 
+        appreciable. It's big and heavy, with sharp outer edges, I/O and 
+        exhaust ports covering every millimeter of its sides. It's modular; 
+        the battery, CD/DVD drive, and hard drive can be swapped out easily, 
+        at most requiring one Phillips screw be removed. Maintenance and 
+        repair is a breeze, as I recently discovered when the CPU fan died out 
+        on me. All to say, it feels like a shame to see this thing just sit 
+        and collect dust.
+      </p>
+      <h3>So what to do?</h3>
+      <p>With Windows XP (its original OS), it'll find itself with 
+        <a href="https://www.xda-developers.com/connected-windows-xp-internet-didnt-survive-long">
+          malware within seconds of being connected to the internet.
+        </a> 
+        I tried installing Arch (btw) Linux, but soon discovered that the 
+        machine's CPU architecture was not (officially) supported. I 
+        <i>could</i> install Debian Bookworm, which still receives long-term 
+        support, but what then? I couldn't figure out what to do, until I 
+        stumbled upon Veronica Explains' 
+        <a href="https://www.youtube.com/watch?v=E7vFdy4BEAY">
+          tty-only Writerdeck project</a>, 
+          and got inspired to do something similar, but with much older 
+        hardware.
+      </p>
+      <h3>What's a Writerdeck and what's the point?</h3>
+      <p>
+        A writerdeck is simply a digital, dedicated writing device; like the 
+        modern equivalent of a typewriter. No distractions, just a keyboard 
+        and text. Perfect for focused writing! And unlike a typewriter, 
+        there's no paper to insert, or ink to refill, but plenty of 
+        possibilities as for how to process the text you've written. In my 
+        case, I synced the page with my other devices, so that when I'm done 
+        writing, I can easily transfer what I wrote where ever it needs to be.
+      </p>
+      <h3>Picking out the software</h3>
+      <p>
+        Making the perfect writing tool for me took a bit of tinkering. 
+        Firstly, I chose to install Debian Bookworm as an OS. Why? It's 
+        stable, can be installed without a desktop environment, and supports 
+        32-bit CPUs as is the case for my ThinkPad.
+      </p>
+      <p>After installing Debian, I attempted to give my TTY some style with 
+        <a href="http://www.freedesktop.org/wiki/Software/kmscon">kmscon</a>.
+        However, there was noticeable latency when inputting text. It seemed 
+        kmscon was too demanding for this 20-year old machine. I ended up 
+        installing X instead. And instead of installing a window manager, 
+        I modified `~/.xinitrc` to start micro (a text editor) inside of 
+        xterm. With this and auto-login, the machine boots right into my text 
+        editor with the push of a button and a bit of waiting. I also adjusted 
+        xterm's geometry to fit my screen, and added in a nice font by 
+        modifying `~/.Xresources`.
+      </p>
+      <p>
+        Micro was chosen primarily because it supports the automatic reloading 
+        of modified files, and because I still cannot be bothered to learn 
+        Vim. You can also theme the editor to your heart's content.
+      </p>
+      <p>
+        After that came the networking stuff. I used Syncthing to share the 
+        single text file between the writerdeck and my PC. And I used MQTT to 
+        have the machine power off when I go to sleep as part of a Home 
+        Assistant automation. As this device is insecure in more ways than 
+        one, WAN access is completely blocked off, with just enough LAN access 
+        given to enable what I need.
+      </p>
+      <p>You can find the resources for this project on my 
+        <a href="https://github.com/nicholaszako/writerdeck/">GitHub</a>
+      </p>
+      <h3>Conclusion</h3>
+      <p>
+        In the weeks following this installation, I found myself pleasantly 
+        enjoying having a dedicated writing machine. I can easily sit down in 
+        the special, designated space where there is just my writerdeck and no 
+        distractions, and focus on writing. It's not only useful for focused 
+        writing though; for quick thoughts, it's great too. No unlocking or 
+        switching between windows just to add one entry to my grocery list. 
+        All I have to do is type what comes to mind. And it saved a laptop 
+        from becoming e-waste.
+      </p>
+      <p>
+        So, all in all, I consider this little project a great success! Thank 
+        you for reading. :)
+      </p>
+    </div>
+  </div>
+  <script type="text/javascript" src="/js/main.js"></script>
+</body>
+</html>
