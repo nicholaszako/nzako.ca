@@ -54,6 +54,10 @@ ul {
   margin: 0;
 }
 
+button {
+  color: inherit;
+}
+
 .code {
   font-family: 'IBM Plex Mono', monospace;
 }

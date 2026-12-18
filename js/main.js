@@ -9,4 +9,7 @@ function showNext() {
     }
 }
 
-document.getElementById('next').onclick = showNext;
+next = document.getElementById('next');
+if (next) {
+    next.onclick = showNext;
+}
