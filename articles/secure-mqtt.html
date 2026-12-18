@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>nzako - home</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <header>
+    <h1>[ Title Undecided :) ]</h1>
+  </header>
+  <div id="nav">
+    <a href="/">Home</a>    ~ 
+    <a href="/articles">Articles</a> ~ 
+    <a href="/me.html">About Me</a>
+  </div>
+  <div id="contents">
+    <div class="row">
+      <h2>Securing MQTT with passwords & TLS</h2>
+      <hr>
+      <h3>Introduction</h3>
+      <p>
+        I've recently discovered that MQTT is great for automations throughout my home network. I won't be going over its benefits in detail here, but I will say that it's lightweight and easy to deploy without a bazillion layers of abstraction. 
+      </p>
+      <p>
+        Over the last few months, the use of MQTT throughout my home network has expanded to cover more and more, with topics for altering the state of devices (e.g. power off scripts), and for sharing data, some of which is sensitive. While it might not be necessary for a home network, I like to have the peace of mind in knowing the communication on my network is secure. Plus, it makes for something fun to do :).
+      </p>
+      <p>
+        In this guide, I will be describing how to secure a MQTT broker by enabling user/pass authentication, and requiring encryption over TLS. Certificates will be obtained using Let's Encrypt which requires a domain. If you don't have a domain or would prefer to use self-signed certificates, <a href="http://www.steves-internet-guide.com/mosquitto-tls/">Steve's Internet Guide</a> has a page on that. I will also provide examples of scripts for your MQTT clients.
+      </p>
+      <h3>Walkthrough</h3>
+      Requirements:
+      <ul>
+        <li>A Linux machine acting as broker with `mosquitto` and `certbot` packages.</li>
+      </ul>
+      <h4># Setting up TLS</h4>
+      <p class="urgent">
+        <b>Replace `lan.nzako.ca` with the full name of your A record.</b>
+      </p>
+      <p>
+        Ensure you have an A-type DNS record pointing to your broker's local address. In my case, with Cloudflare as my provider and my broker being at `192.168.1.50`, I have this on my dashboard:
+      </p>
+      <div class="img-row">
+        <img src="/media/secure-mqtt-record.png">
+      </div>
+      <p>
+        Obtain a certificate with Let's Encrypt:
+      </p>
+      <p class="code">
+        sudo certbot certonly --manual --preferred-challenge dns -d 
+        lan.nzako.ca
+      </p>
+      <p>
+        Before obtaining your certificate, you will be prompted to deploy a 
+        TXT record on your domain. Follow the instructions provided. Upon 
+        success, you should recieve a message noting where your certificate 
+        and key are stored. In my case:
+      </p>
+      <p class="code pre">Successfully received certificate.
+Certificate is saved at: /etc/letsencrypt/live/lan.nzako.ca/fullchain.pem
+Key is saved at:         /etc/letsencrypt/live/lan.nzako.ca/privkey.pem
+...</p>
+      <p>
+        As-is, only the root user should have access to these files. So that 
+        mosquitto has access to these files every time your certificate is 
+        renewed, we're going to make a deploy hook.
+      </p>
+      <p class="code pre">sudo mkdir -p /etc/letsencrypt/renewal-hooks/deploy/
+sudo mkdir /etc/mosquitto/certs/lan.nzako.ca/</p>
+      <p>
+        Write the following to 
+        `/etc/letsencrypt/renewal-hooks/deploy/mosquitto.sh`:
+      </p>
+      <p class="code pre">#!/bin/sh
+MQTT_D=/etc/mosquitto/certs/lan.nzako.ca
+LE_D=/etc/letsencrypt/live/lan.nzako.ca
+install -d -o mosquitto -g mosquitto -m 0750 "$MQTT_D"
+install -o mosquitto -g mosquitto -m 0644 "$LE_D/fullchain.pem" "$MQTT_D/fullchain.pem"
+install -o mosquitto -g mosquitto -m 0600 "$LE_D/privkey.pem"   "$MQTT_D/privkey.pem"
+systemctl reload mosquitto || systemctl restart mosquitto</p>
+      <p>
+        Make sure to set $MQTT_D and $LE_D accordingly. If you are not using 
+        systemd as your init system, you probably want to change that last 
+        line too.
+      </p>
+      <p>Make it executable and run it once now:</p>
+      <p class="code pre">sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/mosquitto.sh
+sudo /etc/letsencrypt/renewal-hooks/deploy/mosquitto.sh</p>
+      <p>
+        Now that our certificates are in the right place, we need to enable 
+        TLS on mosquitto, and point it towards them.
+      </p>
+      <p>Append to `/etc/mosquitto/mosquitto.conf`:</p>
+      <p class="code pre">listener 8883
+certfile /etc/mosquitto/certs/lan.nzako.ca/fullchain.pem
+keyfile /etc/mosquitto/certs/lan.nzako.ca/privkey.pem</p>
+      <p>Restart mosquitto and test:</p>
+      <p class="code pre">sudo systemctl restart mosquitto.service
+mosquitto_pub -h lan.nzako.ca -t 'test' -m 'test' -p 8883</p>
+      <p>
+        You may also want to stop listening for encrypted connections 
+        (typically `listener 1883` in your config).
+      </p>
+      <h4># Setting up passwords</h4>
+      <p class="code pre">cd /etc/mosquitto/
+sudo mosquitto_passwd -c pwfile nick # Replace 'nick' with your username
+sudo chmod +r pwfile</p>
+      <p>Edit your `mosquitto.conf` to include the following:</p>
+      <p class="code pre">allow_anonymous false
+password_file /etc/mosquitto/pwfile</p>
+      <p>Restart the service and test:</p>
+      <p class="code pre">sudo systemctl restart mosquitto.service
+mosquitto_pub -h {host} -p 8883 -t 'test' -m 'test' -u {user} -P {pass}</p>
+      <p>Your `mosquitto.conf` should now look something like this:</p>
+      <p class="code pre">persistence true
+persistence_location /var/lib/mosquitto/
+
+log_dest syslog
+
+include_dir /etc/mosquitto/conf.d
+
+allow_anonymous false
+password_file /etc/mosquitto/pwfile
+
+listener 8883
+certfile /etc/mosquitto/certs/lan.nzako.ca/fullchain.pem
+keyfile /etc/mosquitto/certs/lan.nzako.ca/privkey.pem</p>
+      <h4># Updating clients</h4>
+      <p>
+        Here are some examples of scripts that use the TLS port and a 
+        user/pass. These scripts assume you have the `mosquitto-clients` 
+        package
+      </p>
+      <p>Shell subscriber:</p>
+      <p class="code pre">HOST="lan.nzako.ca"
+PORT=8883
+USER="{user}"
+PASS="{pass}"
+TOPIC="{topic}"
+mosquitto_sub -h $HOST -p $PORT -u $USER -P $PASS -t $TOPIC | while read payload;
+do
+  # Do thing
+done</p>
+      <p>Python subscriber:</p>
+      <p class="code pre">HOST="lan.nzako.ca"
+PORT="8883"
+USER="{user}"
+PASS="{pass}"
+TOPIC="{topic}"
+
+MQTT_SUB = ["mosquitto_sub", "-h", HOST, "-p", PORT, "-u", USER, "-P", PASS, "-t", TOPIC]
+
+def main():
+    proc = subprocess.Popen(MQTT_SUB, stdout=subprocess.PIPE, text=True)
+    for line in proc.stdout:
+        # Do thing
+    return proc.returncode</p>
+      <h3>Troubleshooting</h3>
+      <ul>
+        <li>
+          If you're using a firewall, be sure to allow traffic on port 8883.
+        </li>
+        <li>
+          Devices that don't have WAN access will not have updated certificate 
+          stores. Update your `ca-certificates.crt` by connecting your machine 
+          to the internet briefly and running `update-ca-certificates` as root 
+          (Debian), or by copying the file from another machine.
+        </li>
+      </ul>
+      <hr>
+      <a href="#">^ back to top</a>
+    </div>
+  </div>
+  <script type="text/javascript" src="/js/main.js"></script>
+</body>
+</html>
