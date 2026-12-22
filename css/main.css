@@ -58,6 +58,10 @@ button {
   color: inherit;
 }
 
+img { 
+  max-width: 100%;
+}
+
 .code {
   font-family: 'IBM Plex Mono', monospace;
 }
